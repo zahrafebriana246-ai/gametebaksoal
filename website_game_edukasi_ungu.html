@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Game Edukasi — Nuansa Ungu</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#12052b;
+      --card:#1e0638;
+      --accent1:#7c3aed; /* purple */
+      --accent2:#9f7aea; /* lighter */
+      --glass: rgba(255,255,255,0.04);
+      --text:#f5f3ff;
+      --muted: #c7bfe8;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial; background: radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.18), transparent), linear-gradient(180deg,#0b0320 0%, #12052b 60%); color:var(--text);}
+    .app{max-width:1100px;margin:32px auto;padding:24px}
+    header{display:flex;justify-content:space-between;align-items:center;gap:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent1),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:20px;box-shadow:0 6px 24px rgba(124,58,237,0.18)}
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    nav{display:flex;gap:10px}
+    button.tab{background:transparent;border:1px solid transparent;padding:10px 14px;border-radius:10px;color:var(--muted);cursor:pointer}
+    button.tab.active{background:linear-gradient(90deg, rgba(124,58,237,0.14), rgba(159,122,234,0.08));border:1px solid rgba(255,255,255,0.04);color:var(--text);box-shadow:0 6px 18px rgba(16,9,36,0.6)}
+
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:20px;margin-top:20px}
+    @media (max-width:920px){.grid{grid-template-columns:1fr} .sidebar{order:2}}
+
+    .card{background:linear-gradient(180deg,var(--card), rgba(255,255,255,0.02));border-radius:14px;padding:18px;box-shadow:0 8px 30px rgba(2,1,6,0.6);border:1px solid rgba(255,255,255,0.03)}
+    .controls{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{padding:10px 14px;border-radius:10px;border:0;cursor:pointer;background:var(--accent1);color:white;font-weight:600}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+
+    /* Game area */
+    .game-area{min-height:420px;display:flex;flex-direction:column;gap:16px}
+
+    /* Quiz */
+    .quiz-question{font-size:20px;margin-bottom:10px}
+    .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .choice{padding:12px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+    .choice.correct{outline:3px solid rgba(34,197,94,0.18);background:linear-gradient(90deg, rgba(34,197,94,0.06), rgba(124,58,237,0.02))}
+    .choice.wrong{outline:3px solid rgba(239,68,68,0.12);opacity:0.9}
+
+    /* Memory */
+    .memory-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .card-face{aspect-ratio:1/1;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;border:1px solid rgba(255,255,255,0.03)}
+    .flipped{transform:rotateY(180deg);}
+
+    /* Drag & Drop */
+    .drop-area{display:flex;gap:12px;flex-wrap:wrap}
+    .draggable{padding:10px 14px;border-radius:10px;background:linear-gradient(90deg, rgba(124,58,237,0.12), rgba(159,122,234,0.06));cursor:grab}
+    .bucket{min-height:80px;border-radius:10px;padding:10px;border:2px dashed rgba(255,255,255,0.04);flex:1}
+
+    footer{margin-top:20px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* small helpers */
+    .row{display:flex;align-items:center;gap:12px}
+    .center{display:flex;align-items:center;justify-content:center}
+
+    /* subtle animations */
+    .fade-in{animation:fadeIn .6s both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">GE</div>
+        <div>
+          <h1>Game Edukasi — Nuansa Ungu</h1>
+          <p class="lead">Belajar sambil bermain: kuis, memory, dan kategori</p>
+        </div>
+      </div>
+      <nav>
+        <button class="tab active" data-tab="quiz">Kuis</button>
+        <button class="tab" data-tab="memory">Memory</button>
+        <button class="tab" data-tab="drag">Kategorikan</button>
+      </nav>
+    </header>
+
+    <div class="grid">
+      <main>
+        <div class="card game-area fade-in" id="game-root">
+          <!-- Dynamic game content injected here -->
+        </div>
+      </main>
+
+      <aside class="sidebar">
+        <div class="card">
+          <h3>Statistik</h3>
+          <div style="margin-top:12px" class="row">
+            <div>
+              <div style="font-size:13px;color:var(--muted)">Skor</div>
+              <div id="score" style="font-size:20px;font-weight:700">0</div>
+            </div>
+            <div style="margin-left:auto;text-align:right">
+              <div style="font-size:13px;color:var(--muted)">Level</div>
+              <div id="level" style="font-size:20px;font-weight:700">1</div>
+            </div>
+          </div>
+
+          <hr style="margin:12px 0;border:0;border-top:1px solid rgba(255,255,255,0.03)">
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="restartBtn">Mulai Ulang</button>
+            <button class="btn ghost" id="muteBtn">Suara: On</button>
+          </div>
+
+          <hr style="margin:12px 0;border:0;border-top:1px solid rgba(255,255,255,0.03)">
+          <div style="font-size:13px;color:var(--muted)">Penyimpanan</div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn ghost" id="saveBtn">Simpan Skor</button>
+            <button class="btn ghost" id="clearBtn">Reset</button>
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <h3>Panduan singkat</h3>
+          <ol style="color:var(--muted);font-size:14px;padding-left:18px">
+            <li>Pilih tab permainan (Kuis / Memory / Kategori).</li>
+            <li>Selesaikan tantangan dan kumpulkan poin.</li>
+            <li>Simpan skor jika ingin melanjutkan nanti.</li>
+          </ol>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      Dibuat indah & responsif — ingin fitur tambahan? (multiplayer, level editor, bahasa lain)
+    </footer>
+  </div>
+
+  <script>
+    /* ---------- Simple data and utilities ---------- */
+    const state = {score:0,level:1,sound:true,active:'quiz'};
+    const qBank = [
+      {q:'Ibukota Indonesia adalah?', choices:['Jakarta','Bandung','Surabaya','Medan'], a:0},
+      {q:'2 + 3 = ?', choices:['4','5','6','3'], a:1},
+      {q:'Planet terdekat ke Matahari?', choices:['Bumi','Mars','Merkurius','Venus'], a:2},
+      {q:'Air membeku pada suhu (°C)?', choices:['0','100','-10','32'], a:0}
+    ];
+
+    function el(sel){return document.querySelector(sel)}
+    function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+    /* ---------- Tabs ---------- */
+    document.querySelectorAll('.tab').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        state.active = btn.dataset.tab;
+        loadGame(btn.dataset.tab);
+      })
+    })
+
+    /* ---------- Main loaders ---------- */
+    const root = el('#game-root');
+
+    function loadGame(name){
+      root.innerHTML = '';
+      if(name==='quiz') loadQuiz();
+      else if(name==='memory') loadMemory();
+      else if(name==='drag') loadDrag();
+    }
+
+    /* ---------- QUIZ ---------- */
+    function loadQuiz(){
+      let idx=0; let correct=0; let questions = JSON.parse(JSON.stringify(qBank)); shuffle(questions);
+      const container = document.createElement('div');
+      const qEl = document.createElement('div'); qEl.className='quiz-question';
+      const choicesEl = document.createElement('div'); choicesEl.className='choices';
+      const footer = document.createElement('div'); footer.className='row';
+      const nextBtn = document.createElement('button'); nextBtn.className='btn'; nextBtn.textContent='Lewati';
+
+      container.append(qEl,choicesEl,footer);
+      root.appendChild(container);
+
+      function render(){
+        const item = questions[idx];
+        qEl.textContent = `${idx+1}. ${item.q}`;
+        choicesEl.innerHTML='';
+        item.choices.forEach((c,i)=>{
+          const b = document.createElement('div'); b.className='choice'; b.textContent=c;
+          b.addEventListener('click', ()=>select(i,b));
+          choicesEl.appendChild(b);
+        })
+      }
+
+      function select(i,elChoice){
+        const item = questions[idx];
+        // disable further clicks
+        Array.from(choicesEl.children).forEach(ch=>ch.style.pointerEvents='none');
+        if(i===item.a){
+          elChoice.classList.add('correct'); correct++; state.score+=10; pulseScore();
+        } else {
+          elChoice.classList.add('wrong'); state.score-=2; pulseScore();
+          // mark correct
+          choicesEl.children[item.a].classList.add('correct');
+        }
+        updateStats();
+        setTimeout(()=>{
+          idx++;
+          if(idx>=questions.length){
+            endQuiz();
+          } else render();
+        },900)
+      }
+
+      function endQuiz(){
+        container.innerHTML = `<div style="text-align:center"><h2>Hasil: ${correct}/${questions.length}</h2><p style=\"color:var(--muted)\">Poin diperoleh: ${correct*10}</p><button class=\"btn\" id=\"retryQ\">Main Lagi</button></div>`;
+        el('#retryQ').addEventListener('click', ()=>{loadQuiz()});
+      }
+
+      nextBtn.addEventListener('click', ()=>{idx++; if(idx>=questions.length) endQuiz(); else render()});
+      footer.appendChild(nextBtn);
+      render();
+    }
+
+    /* ---------- MEMORY (Pairs) ---------- */
+    function loadMemory(){
+      const icons = ['🍎','🍌','🍇','🍓','🍉','🥝','🍒','🍑'];
+      let board = shuffle([...icons, ...icons]);
+      let flipped = []; let matched = new Array(board.length).fill(false);
+      const grid = document.createElement('div'); grid.className='memory-grid';
+      board.forEach((val, i)=>{
+        const card = document.createElement('div'); card.className='card-face'; card.dataset.idx=i; card.textContent='❓';
+        card.addEventListener('click', ()=>{
+          if(matched[i]||flipped.includes(i)) return;
+          flip(i,card);
+        })
+        grid.appendChild(card);
+      })
+      root.appendChild(grid);
+
+      function flip(i,cardEl){
+        flipped.push(i);
+        cardEl.textContent = board[i];
+        if(flipped.length===2){
+          const [a,b]=flipped;
+          if(board[a]===board[b]){
+            matched[a]=matched[b]=true; state.score+=8; updateStats();
+            setTimeout(()=>{Array.from(grid.children[a]).forEach(()=>{});},200)
+          } else {
+            state.score-=1; updateStats();
+            setTimeout(()=>{grid.children[a].textContent='❓'; grid.children[b].textContent='❓';},600)
+          }
+          flipped=[];
+          if(matched.every(x=>x)){setTimeout(()=>{victory()},400)}
+        }
+      }
+
+      function victory(){
+        const win = document.createElement('div'); win.className='center'; win.innerHTML=`<div><h2>Hebat! Semua pasangan ditemukan 🎉</h2><button class="btn" id="againMem">Main Lagi</button></div>`;
+        root.innerHTML=''; root.appendChild(win);
+        el('#againMem').addEventListener('click', ()=>loadMemory());
+      }
+
+    }
+
+    /* ---------- DRAG & DROP CATEGORIZE ---------- */
+    function loadDrag(){
+      const items = [
+        {text:'Apel',cat:'Buah'}, {text:'Kucing',cat:'Hewan'}, {text:'Jeruk',cat:'Buah'}, {text:'Anjing',cat:'Hewan'},
+        {text:'Mobil',cat:'Kendaraan'}, {text:'Sepeda',cat:'Kendaraan'}
+      ];
+      const choices = shuffle(items.slice());
+
+      const container = document.createElement('div');
+      const dragRow = document.createElement('div'); dragRow.className='drop-area';
+      choices.forEach((it,ix)=>{
+        const d = document.createElement('div'); d.className='draggable'; d.textContent=it.text; d.draggable=true; d.dataset.cat=it.cat;
+        d.addEventListener('dragstart', e=>{e.dataTransfer.setData('text/plain', it.text); e.dataTransfer.setData('text/cat', it.cat)});
+        dragRow.appendChild(d);
+      })
+
+      const buckets = document.createElement('div'); buckets.style.display='flex'; buckets.style.gap='8px'; buckets.style.marginTop='16px';
+      ['Buah','Hewan','Kendaraan'].forEach(name=>{
+        const b = document.createElement('div'); b.className='bucket card'; b.dataset.name=name; b.innerHTML=`<strong>${name}</strong><div style="margin-top:8px" class="dropzone"></div>`;
+        b.addEventListener('dragover', e=>e.preventDefault());
+        b.addEventListener('drop', e=>{
+          e.preventDefault();
+          const text = e.dataTransfer.getData('text/plain');
+          const cat = e.dataTransfer.getData('text/cat');
+          if(cat===b.dataset.name){
+            const node = document.createElement('div'); node.textContent=text; node.style.marginTop='6px'; node.style.opacity=0; b.querySelector('.dropzone').appendChild(node);
+            setTimeout(()=>node.style.opacity=1,10);
+            state.score+=6; updateStats();
+            // remove draggable
+            Array.from(dragRow.children).forEach(c=>{ if(c.textContent===text) c.remove() })
+            checkDragComplete(dragRow);
+          } else {
+            state.score-=2; updateStats();
+            // small shake
+            b.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(0)'}],{duration:200})
+          }
+        })
+        buckets.appendChild(b);
+      })
+
+      container.appendChild(dragRow); container.appendChild(buckets); root.appendChild(container);
+
+      function checkDragComplete(row){ if(row.children.length===0){ const win = document.createElement('div'); win.className='center'; win.innerHTML=`<div><h2>Semua berhasil dikategorikan 🎉</h2><button class="btn" id="againDrag">Ulangi</button></div>`; root.innerHTML=''; root.appendChild(win); el('#againDrag').addEventListener('click', ()=>loadDrag()) } }
+    }
+
+    /* ---------- Score & storage ---------- */
+    function updateStats(){
+      el('#score').textContent = state.score;
+      el('#level').textContent = state.level;
+    }
+    function pulseScore(){
+      const s = el('#score'); s.animate([{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:300})
+      updateStats();
+    }
+
+    el('#restartBtn').addEventListener('click', ()=>{state.score=0;state.level=1;updateStats(); loadGame(state.active)});
+    el('#muteBtn').addEventListener('click', ()=>{state.sound=!state.sound; el('#muteBtn').textContent = 'Suara: '+(state.sound?'On':'Off')});
+
+    el('#saveBtn').addEventListener('click', ()=>{
+      localStorage.setItem('gameedu.score', JSON.stringify({score:state.score,level:state.level,date:new Date().toISOString()}));
+      alert('Skor tersimpan!');
+    })
+    el('#clearBtn').addEventListener('click', ()=>{
+      localStorage.removeItem('gameedu.score'); alert('Data disetel ulang');
+    })
+
+    // init
+    updateStats(); loadGame('quiz');
+
+    // small accessibility: keyboard to switch tabs with 1,2,3
+    window.addEventListener('keydown', e=>{
+      if(e.key==='1') document.querySelector('[data-tab="quiz"]').click();
+      if(e.key==='2') document.querySelector('[data-tab="memory"]').click();
+      if(e.key==='3') document.querySelector('[data-tab="drag"]').click();
+    })
+
+  </script>
+</body>
+</html>
